@@ -18,7 +18,8 @@ docker compose up --build -d --wait
 Öffne **http://localhost:8080**. Falls Port 8080 belegt ist, ändere in
 `compose.yaml` den ersten Port von `8080` auf beispielsweise `8081`.
 
-1. Lege zwei Packungen Elbe Espresso und eine Packung Neustadt Filter in den Warenkorb.
+1. Lege Elbe Espresso und Neustadt Filter in den Warenkorb. Öffne den
+   **Warenkorb** und erhöhe Elbe Espresso mit **+** auf zwei Packungen.
 2. Prüfe den Gesamtpreis von **40,70 €** (bei den unveränderten Startpreisen).
 3. Wähle **Registrieren** in der oberen Navigation, erstelle ein Konto und schließe die
    Bestellung ab. Der Warenkorb leert sich und im Browser erscheint die Bestellnummer.
@@ -39,6 +40,23 @@ Alte Bestellungen bleiben in der Mitarbeiteransicht sichtbar und werden keinem
 neu registrierten Konto automatisch zugeordnet. Für das Upgrade
 den bestehenden Ordner bzw. das bisherige Compose-Projekt und dessen
 Datenbank-Volume weiterverwenden.
+
+### Interaktives Sortiment
+
+- Bewege die Maus über die Dresdner Skyline oder die Kaffeepackungen.
+  Bei aktivierter Einstellung „Bewegung reduzieren“ bleiben die Motive ruhig.
+- Klicke oder tippe eine Packung an. Wähle im Brührezept die Zubereitungsart
+  und stelle die Tassenzahl ein. Der **Kaffeefinder** schlägt nach zwei Fragen
+  eine verfügbare Röstung vor und berücksichtigt dabei zuerst den Geschmack.
+- Das Herz merkt Favoriten im aktuellen Browser, nicht im Kundenkonto.
+  Kombiniere **Favoriten** und **Auf Lager** oder sortiere nach Preis und Name.
+- Der seitliche Warenkorb übernimmt Mengen, Preise und Hinweise aus der
+  PHP-Antwort. Ohne JavaScript funktionieren Mengenformulare und Checkout
+  weiterhin direkt unter dem Sortiment.
+
+Die Logik für Brührezepte, Empfehlungen und Mengen lässt sich optional mit
+Node.js 22.7 oder neuer prüfen: `node --test tests/coffee.mjs`.
+Für den Shop selbst ist kein Node.js nötig.
 
 ### Mitarbeiteransicht
 
@@ -163,6 +181,9 @@ Siehe [Googles Hinweise zu Produktionsanwendungen](https://developers.google.com
 | Datei | Verantwortlichkeit |
 | --- | --- |
 | `public/index.php` | HTML-Ansicht, Formularverarbeitung, Session-Warenkorb und Aufruf des Checkouts |
+| `public/storefront.js` | Interaktionen, Filter, Favoriten, Dialoge und Warenkorb |
+| `public/coffee.js` | Berechnungen und Sortenauswahl ohne Abhängigkeit vom Browser |
+| `public/storefront.css`, `src/dresden.svg`, `src/packaging.svg` | Responsives Layout und Illustrationen |
 | `public/archive.php` | Archivansicht, Filter nach Kundenprofil und Bestellnummer |
 | `public/dashboard.php` | Personalübersicht für Nachbestellliste, offene Bestellungen und Lagerbewegungen |
 | `public/account.php` | Anmeldung, Registrierung und Profilverwaltung |

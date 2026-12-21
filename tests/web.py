@@ -37,6 +37,23 @@ _, guest_shop = alice.request("/")
 assert 'class="nav-button" href="/archive.php">Bestellarchiv' in guest_shop
 assert 'href="/account.php#login">Anmelden' in guest_shop
 assert 'href="/account.php#register">Registrieren' in guest_shop
+assert 'src="/storefront.js"' in guest_shop and 'id="guide"' in guest_shop
+ids = re.findall(r'\sid="([^"]+)"', guest_shop)
+assert len(ids) == len(set(ids)), "Duplicate ID in storefront or embedded illustration"
+assert 'id="sort"' in guest_shop and 'id="basket"' in guest_shop
+for asset in ("/storefront.js", "/coffee.js", "/storefront.css"):
+    assert alice.request(asset)[1].strip()
+
+# Isolated session: changing amounts never reserves stock or affects another cart.
+probe = Client()
+assert "Gesamt: 25,80 €" in probe.post("/", action="quantity", id="1", quantity="2")
+combined = probe.post("/", action="quantity", id="2", quantity="1")
+assert 'data-count="3"' in combined and "Gesamt: 40,70 €" in combined
+rejected = probe.post("/", action="quantity", id="1", quantity="13")
+assert "Diese Menge ist gerade nicht verfügbar." in rejected and "Gesamt: 40,70 €" in rejected
+reduced = probe.post("/", action="quantity", id="1", quantity="0")
+assert 'data-count="1"' in reduced and "Gesamt: 14,90 €" in reduced
+assert "Dein Warenkorb ist leer." in alice.request("/")[1]
 _, guest_account = alice.request("/account.php")
 assert 'id="login"' in guest_account and 'id="register"' in guest_account
 assert "Google-Anmeldung ist in dieser Demo noch nicht eingerichtet." in guest_account

@@ -82,55 +82,116 @@ $total = 0;
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dresden Bean Shop</title>
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/storefront.css">
+    <script type="module" src="/storefront.js"></script>
 </head>
-<body>
+<body class="storefront">
 <?php shopNavigation('shop', $account, array_sum($cart)); ?>
-<header class="hero shop-hero">
+<?php require __DIR__ . '/../src/packaging.svg'; ?>
+<header class="landscape">
+    <?php require __DIR__ . '/../src/dresden.svg'; ?>
     <div class="wrap">
-        <h1>Dresden Bean Shop</h1>
-        <p>Drei Röstungen, ein Warenkorb. Ein Demo-Shop mit PHP und PostgreSQL.</p>
-        <a class="primary" href="#roasts">Röstungen entdecken</a>
+        <div class="intro">
+            <h1>Dresden in<br><em>deiner Tasse<span>.</span></em></h1>
+            <p>Von fruchtig bis schokoladig. Entdecke unsere<br class="wide-break"> Kaffeeröstungen aus Dresden.</p>
+            <div class="hero-actions">
+                <a class="primary" href="#roasts">Kaffee entdecken
+                    <svg class="icon" aria-hidden="true"><use href="#arrow-down"/></svg>
+                </a>
+                <button class="outline" type="button" data-finder hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#spark"/></svg>Kaffeefinder
+                </button>
+            </div>
+        </div>
     </div>
 </header>
 <main class="wrap">
-    <?php if ($notice !== null): ?><p class="notice" role="status"><?= h($notice) ?></p><?php endif; ?>
-    <?php if ($warning !== null): ?><p class="warning" role="alert"><?= h($warning) ?></p><?php endif; ?>
-    <?php if ($lastOrder !== null): ?>
-        <p><a href="/archive.php?order=<?= (int) $lastOrder ?>">Bestellung im Archiv ansehen</a></p>
-    <?php endif; ?>
-    <h2 id="roasts">Unsere Röstungen</h2>
-    <div class="catalog">
+    <div id="feedback">
+        <?php if ($notice !== null): ?><p class="notice" role="status"><?= h($notice) ?></p><?php endif; ?>
+        <?php if ($warning !== null): ?><p class="warning" role="alert"><?= h($warning) ?></p><?php endif; ?>
+        <?php if ($lastOrder !== null): ?>
+            <p><a href="/archive.php?order=<?= (int) $lastOrder ?>">Bestellung im Archiv ansehen</a></p>
+        <?php endif; ?>
+    </div>
+    <div class="shelf-head" id="roasts">
+        <h2>Unsere Röstungen</h2>
+        <div class="shelf-tools" hidden>
+            <button type="button" class="outline" aria-pressed="false" id="saved">
+                <svg class="icon" aria-hidden="true"><use href="#heart"/></svg>Favoriten<span></span>
+            </button>
+            <label class="stock-toggle"><input type="checkbox" id="available">Auf Lager</label>
+            <label class="sort">
+                <svg class="icon" aria-hidden="true"><use href="#sort-icon"/></svg>
+                <select id="sort" aria-label="Röstungen sortieren">
+                    <option value="original">Sortieren</option>
+                    <option value="low">Preis aufsteigend</option>
+                    <option value="high">Preis absteigend</option>
+                    <option value="name">Name A–Z</option>
+                </select>
+            </label>
+        </div>
+    </div>
+    <div class="shelf">
         <?php foreach ($products as $product):
             $id = (int) $product['id'];
             $stock = (int) $product['stock'];
+            $quantity = $cart[$id] ?? 0;
+            $name = $product['name'];
+            [$level, $notes] = array_pad(explode(' · ', $product['notes'], 2), 2, '');
+            $roast = match ($name) {
+                'Elbe Espresso' => 'elbe',
+                'Neustadt Filter' => 'neustadt',
+                'Plauen Blend' => 'plauen',
+                default => 'house',
+            };
         ?>
-        <article class="roast">
-            <div>
-                <h3><?= h($product['name']) ?></h3>
-                <p class="muted"><?= h(str_replace(' · ', ' / ', $product['notes'])) ?></p>
-            </div>
-            <div>
-                <p class="roast-price"><strong><?= euro((int) $product['price_cents']) ?></strong> / 250 g</p>
-                <p class="muted"><?= $stock > 0 ? "{$stock} verfügbar" : 'Ausverkauft' ?></p>
-            </div>
-            <?php if ($stock > 0): ?>
-            <form method="post">
-                <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
-                <input type="hidden" name="action" value="quantity">
-                <input type="hidden" name="id" value="<?= $id ?>">
-                <label for="quantity-<?= $id ?>">Menge im Warenkorb</label>
-                <div class="controls">
-                    <input id="quantity-<?= $id ?>" name="quantity" type="number" min="1"
-                           max="<?= min(MAX_QUANTITY, $stock) ?>" value="<?= min($stock, $cart[$id] ?? 1) ?>" required>
-                    <button type="submit">Menge speichern</button>
+        <article class="coffee <?= $roast ?>" data-id="<?= $id ?>" data-key="<?= $roast ?>"
+                 data-stock="<?= $stock ?>" data-price="<?= (int) $product['price_cents'] ?>">
+            <div class="poster">
+                <div class="pack" aria-hidden="true">
+                    <svg viewBox="0 0 220 288"><use href="#bag"/></svg>
+                    <div class="pack-label">
+                        <span>Dresden Bean Shop</span>
+                        <strong><?= h($name) ?></strong>
+                        <svg viewBox="0 0 160 60"><use href="#<?= $roast ?>-print"/></svg>
+                        <span>KAFFEE &nbsp; / &nbsp; 250 g</span>
+                    </div>
                 </div>
-            </form>
-            <?php else: ?><span></span><?php endif; ?>
+                <button type="button" class="inspect" aria-label="Details zu <?= h($name) ?>" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+                </button>
+                <button type="button" class="save" aria-pressed="false" aria-label="<?= h($name) ?> als Favorit" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#heart"/></svg>
+                </button>
+            </div>
+            <div class="coffee-copy">
+                <div class="coffee-heading"><h3><?= h($name) ?></h3>
+                    <span class="price"><?= euro((int) $product['price_cents']) ?></span>
+                </div>
+                <p class="tasting"><?= h($notes ?: $level) ?></p>
+                <div class="meta"><span><?= h($level) ?></span><span>250 g</span></div>
+                <div class="purchase" data-quantity="<?= $quantity ?>">
+                    <span class="stock"><?= $stock > 0 ? "{$stock} verfügbar" : 'Ausverkauft' ?></span>
+                    <?php if ($stock > 0): ?>
+                    <form method="post" class="buy">
+                        <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
+                        <input type="hidden" name="action" value="quantity">
+                        <input type="hidden" name="id" value="<?= $id ?>">
+                        <input aria-label="Menge für <?= h($name) ?>" name="quantity" type="number" min="1"
+                               max="<?= min(MAX_QUANTITY, $stock) ?>" value="<?= min($stock, $quantity ?: 1) ?>" required>
+                        <button><?= $quantity ? 'Menge speichern' : 'In den Warenkorb' ?></button>
+                    </form>
+                    <?php endif; ?>
+                </div>
+            </div>
         </article>
         <?php endforeach; ?>
     </div>
-    <section class="cart" id="cart">
-        <h2>Warenkorb</h2>
+    <div class="empty-shelf" hidden>
+        <p role="status"></p><button class="outline" type="button">Alle Röstungen zeigen</button>
+    </div>
+    <section class="cart" id="cart" data-count="<?= array_sum($cart) ?>">
+        <h2 id="cart-title">Warenkorb</h2>
         <?php if ($cart === []): ?>
             <p>Dein Warenkorb ist leer.</p>
         <?php else: ?>
@@ -141,7 +202,7 @@ $total = 0;
                     $subtotal = $cart[$id] * (int) $product['price_cents'];
                     $total += $subtotal;
                 ?>
-                <li>
+                <li data-id="<?= $id ?>">
                     <span><?= $cart[$id] ?> × <?= h($product['name']) ?> <strong><?= euro($subtotal) ?></strong></span>
                     <form method="post">
                         <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
@@ -153,11 +214,11 @@ $total = 0;
                 </li>
                 <?php endforeach; ?>
             </ul>
-            <p><strong>Gesamt: <?= euro($total) ?></strong></p>
+            <p class="total"><strong>Gesamt: <?= euro($total) ?></strong></p>
             <?php if ($account === null): ?>
-                <p><a href="/account.php">Anmelden oder Konto erstellen, um zu bestellen</a></p>
+                <a class="primary" href="/account.php#login">Zum Bestellen anmelden</a>
             <?php else: ?>
-            <form method="post">
+            <form method="post" class="checkout">
                 <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
                 <input type="hidden" name="action" value="checkout">
                 <p>Bestellung für <strong><?= h($account['display_name']) ?></strong></p>
@@ -167,5 +228,19 @@ $total = 0;
         <?php endif; ?>
     </section>
 </main>
+<footer class="wrap shop-footer">Dresden Bean Shop · Demo ohne Bezahlung oder Versand
+    <a href="#roasts">Zum Sortiment ↑</a>
+</footer>
+<dialog id="basket" aria-labelledby="cart-title">
+    <button class="dismiss" aria-label="Warenkorb schließen" autofocus>×</button>
+    <div class="cart-body"></div>
+    <p class="message" role="status"></p>
+    <button type="button" class="outline dismiss">Weiter einkaufen</button>
+</dialog>
+<dialog id="guide" aria-labelledby="guide-title">
+    <button class="dismiss" aria-label="Schließen" autofocus>×</button>
+    <div class="guide-body"></div>
+</dialog>
+<div id="toast" hidden><span role="status"></span> <a href="/#cart">Zum Warenkorb</a></div>
 </body>
 </html>
